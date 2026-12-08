@@ -56,10 +56,11 @@ button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
 .hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;max-width:520px;margin-top:48px;padding-top:24px;border-top:1px solid rgba(26,20,16,.15)}
 .hero-stats dt{font-family:"Hando",sans-serif;font-size:38px}
 .hero-stats dd{margin-top:4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.hero-can-wrap{position:relative;max-width:440px;margin:0 auto;width:100%}
-.hero-glow{position:absolute;inset:-24px;border-radius:50%;background:rgba(217,255,63,.35);filter:blur(40px)}
-.hero-can{position:relative;z-index:2;animation:floaty 7s ease-in-out infinite;filter:drop-shadow(0 28px 32px rgba(20,16,13,.28))}
-@keyframes floaty{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-14px) rotate(2deg)}}
+.hero-can-wrap{position:relative;max-width:480px;margin:0 auto;width:100%}
+.hero-halo{position:absolute;left:4%;right:4%;top:8%;bottom:10%;border-radius:50%;background:rgba(244,241,234,.6);filter:blur(48px);z-index:0}
+.hero-glow{position:absolute;inset:12%;border-radius:50%;background:rgba(217,255,63,.28);filter:blur(40px);z-index:0}
+.hero-can{position:relative;z-index:2;width:100%;max-height:620px;object-fit:contain;animation:floaty 7s ease-in-out infinite;filter:drop-shadow(0 30px 36px rgba(20,16,13,.3))}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
 .badge-spin{position:absolute;right:-8px;top:16px;z-index:3;width:112px;height:112px;animation:spin 24s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .hero-tag{position:absolute;left:-8px;bottom:34px;z-index:3;background:var(--esp);color:var(--cream);padding:12px 16px}
@@ -286,10 +287,10 @@ footer{background:var(--esp);color:var(--cream)}
       </dl>
     </div>
     <div class="hero-can-wrap">
-      <div class="hero-glow"></div><div style="position:absolute;left:12%;right:12%;bottom:6px;height:26px;border-radius:50%;background:rgba(20,16,13,.22);filter:blur(16px)"></div>
+      <div class="hero-halo"></div>
+      <div class="hero-glow"></div><div style="position:absolute;left:16%;right:16%;bottom:4px;height:28px;border-radius:50%;background:rgba(20,16,13,.25);filter:blur(18px)"></div>
       <img src="/img/can-original.webp" alt="Volt Original Black cold brew can" class="hero-can">
       <svg class="badge-spin" viewBox="0 0 100 100"><defs><path id="circ" d="M50,50 m-34,0 a34,34 0 1,1 68,0 a34,34 0 1,1 -68,0" fill="none"/></defs><text style="font-family:Hando;font-size:8.5px;letter-spacing:.3em;text-transform:uppercase;fill:#1a1410"><textPath href="#circ">Zero sugar · Zero crash · Zero sugar ·</textPath></text></svg>
-      <div class="hero-tag"><b>Cold brew, charged</b><span>Single-origin · 18hr steep</span></div>
     </div>
   </div>
 </section>
@@ -397,14 +398,14 @@ footer{background:var(--esp);color:var(--cream)}
 
 <section class="wrap" style="padding-bottom:96px">
   <div class="cta-box rv">
-    <div class="cta-bg"><img src="/img/cta-bg.webp" alt=""></div>
+    <div class="cta-bg" style="background:radial-gradient(120% 160% at 82% 45%,#ecff9c 0%,#d9ff3f 46%,#cdeb2b 100%)"></div>
     <div class="cta-content">
       <p class="eyebrow" style="color:rgba(20,16,13,.7);margin-bottom:16px">Fresh batch drop</p>
       <h2 class="display-xl">Stock the fridge.<br>Stay charged.</h2>
       <p>Take 10% off your first case plus a complimentary bonus can on starter orders while this batch lasts.</p>
       <button class="btn-dark" onclick="addToCart('variety-pack')">Order the full set</button>
     </div>
-    <div class="cta-can" style="position:relative;max-width:340px;margin:0 auto"><img src="/img/can-variety.webp" alt="Variety pack" style="animation:floaty 7s ease-in-out infinite;filter:drop-shadow(0 30px 30px rgba(20,16,13,.28))"></div>
+    <div class="cta-can" style="position:relative;max-width:380px;margin:0 auto"><img src="/img/can-trio.webp" alt="Variety pack" style="animation:floaty 7s ease-in-out infinite;filter:drop-shadow(0 30px 30px rgba(20,16,13,.25))"></div>
   </div>
 </section>
 

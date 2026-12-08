@@ -1,19 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { money, useCart } from "@/app/lib/cart";
+import { money, planPrice, useCart } from "@/app/lib/cart";
 
 const FREE_SHIPPING = 80;
+const PROMO_CODE = "VOLT10";
 
 export function CartDrawer() {
   const { lines, count, subtotal, isOpen, closeCart, remove, setQty, clear } =
     useCart();
   const [placed, setPlaced] = useState(false);
+  const [promoInput, setPromoInput] = useState("");
+  const [promoApplied, setPromoApplied] = useState(false);
+  const [promoError, setPromoError] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
       setPlaced(false);
+      setPromoApplied(false);
+      setPromoInput("");
+      setPromoError("");
       return;
     }
     const onKey = (e: KeyboardEvent) => {
@@ -28,8 +35,27 @@ export function CartDrawer() {
     };
   }, [isOpen, closeCart]);
 
+  useEffect(() => {
+    if (lines.length === 0) {
+      setPromoApplied(false);
+      setPromoInput("");
+      setPromoError("");
+    }
+  }, [lines.length]);
+
   const remaining = Math.max(0, FREE_SHIPPING - subtotal);
   const progress = Math.min(100, (subtotal / FREE_SHIPPING) * 100);
+  const discount = promoApplied ? Math.round(subtotal * 0.1 * 100) / 100 : 0;
+  const total = subtotal - discount;
+
+  const applyPromo = () => {
+    if (promoInput.trim().toUpperCase() === PROMO_CODE) {
+      setPromoApplied(true);
+      setPromoError("");
+    } else {
+      setPromoError(`That code doesn't look right. Try ${PROMO_CODE}.`);
+    }
+  };
 
   return (
     <div
@@ -98,9 +124,13 @@ export function CartDrawer() {
             <p className="font-body text-sm leading-relaxed text-[#6f675c]">
               Load up on cold brew. Your afternoon will thank you.
             </p>
-            <button type="button" onClick={closeCart} className="btn-lime mt-2">
-              Shop the cans
-            </button>
+            <a
+              href="#shop"
+              onClick={closeCart}
+              className="btn-lime mt-2"
+            >
+              Shop best seller
+            </a>
           </div>
         ) : (
           <>
@@ -112,7 +142,12 @@ export function CartDrawer() {
                     away from free shipping
                   </>
                 ) : (
-                  <>Free shipping unlocked ⚡</>
+                  <span className="inline-flex items-center gap-1.5 text-[#1a1410]">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                      <path d="M13.2 2 4 13.6h6.2L9.4 22l9.4-12.1h-6.4L13.2 2Z" />
+                    </svg>
+                    Free shipping unlocked
+                  </span>
                 )}
               </p>
               <div className="h-1 w-full bg-[#1a1410]/10">
@@ -126,7 +161,7 @@ export function CartDrawer() {
             <ul className="flex-1 overflow-y-auto px-6">
               {lines.map((line) => (
                 <li
-                  key={line.product.id}
+                  key={`${line.product.id}-${line.plan}`}
                   className="flex gap-4 border-b border-[#1a1410]/10 py-5"
                 >
                   <div className="h-24 w-20 shrink-0 overflow-hidden bg-[#e9e4d8]">
@@ -146,10 +181,15 @@ export function CartDrawer() {
                         <p className="mt-0.5 font-body text-[11px] text-[#6f675c]">
                           {line.product.pack}
                         </p>
+                        {line.plan === "sub" && (
+                          <span className="mt-1 inline-block bg-[#d9ff3f] px-1.5 py-0.5 font-body text-[9px] uppercase tracking-[0.12em] text-[#14100d]">
+                            Subscription −15%
+                          </span>
+                        )}
                       </div>
                       <button
                         type="button"
-                        onClick={() => remove(line.product.id)}
+                        onClick={() => remove(line.product.id, line.plan)}
                         className="font-body text-[11px] uppercase tracking-wider text-[#6f675c] underline underline-offset-2 hover:text-[#1a1410]"
                       >
                         Remove
@@ -160,7 +200,7 @@ export function CartDrawer() {
                         <button
                           type="button"
                           onClick={() =>
-                            setQty(line.product.id, line.qty - 1)
+                            setQty(line.product.id, line.qty - 1, line.plan)
                           }
                           className="flex h-8 w-8 items-center justify-center hover:bg-[#1a1410]/5"
                           aria-label={`Decrease ${line.product.name}`}
@@ -173,7 +213,7 @@ export function CartDrawer() {
                         <button
                           type="button"
                           onClick={() =>
-                            setQty(line.product.id, line.qty + 1)
+                            setQty(line.product.id, line.qty + 1, line.plan)
                           }
                           className="flex h-8 w-8 items-center justify-center hover:bg-[#1a1410]/5"
                           aria-label={`Increase ${line.product.name}`}
@@ -182,7 +222,7 @@ export function CartDrawer() {
                         </button>
                       </div>
                       <span className="font-display text-sm tracking-wide">
-                        {money(line.product.price * line.qty)}
+                        {money(planPrice(line.product, line.plan) * line.qty)}
                       </span>
                     </div>
                   </div>
@@ -191,16 +231,83 @@ export function CartDrawer() {
             </ul>
 
             <div className="border-t border-[#1a1410]/10 bg-[#ece8de] px-6 py-5">
-              <div className="mb-1 flex items-center justify-between font-body text-sm text-[#6f675c]">
-                <span>Shipping</span>
-                <span>{remaining > 0 ? "Calculated at checkout" : "Free"}</span>
-              </div>
-              <div className="mb-4 flex items-center justify-between">
+              {promoApplied ? (
+                <div className="mb-4 flex items-center justify-between border border-[#1a1410]/20 bg-[#f4f1ea] px-3.5 py-2.5">
+                  <span className="font-body text-[13px] text-[#1a1410]">
+                    <strong className="font-display text-[12px] uppercase tracking-[0.12em]">
+                      {PROMO_CODE}
+                    </strong>{" "}
+                    — 10% off applied
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPromoApplied(false);
+                      setPromoInput("");
+                      setPromoError("");
+                    }}
+                    className="font-body text-[11px] uppercase tracking-wider text-[#6f675c] underline underline-offset-2 hover:text-[#1a1410]"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <form
+                  className="mb-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    applyPromo();
+                  }}
+                >
+                  <div className="flex border border-[#1a1410]/20 bg-[#f4f1ea] focus-within:border-[#1a1410]">
+                    <input
+                      value={promoInput}
+                      onChange={(e) => {
+                        setPromoInput(e.target.value);
+                        setPromoError("");
+                      }}
+                      placeholder="Promo code (try VOLT10)"
+                      aria-label="Promo code"
+                      aria-invalid={Boolean(promoError)}
+                      className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 font-body text-sm text-[#1a1410] placeholder:text-[#6f675c]/70 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="shrink-0 px-4 font-display text-[11px] uppercase tracking-[0.14em] transition-colors hover:bg-[#d9ff3f]"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  {promoError && (
+                    <p role="alert" className="mt-2 font-body text-[12px] text-[#9a2a1b]">
+                      {promoError}
+                    </p>
+                  )}
+                </form>
+              )}
+
+              <dl className="space-y-1.5 font-body text-sm text-[#6f675c]">
+                <div className="flex items-center justify-between">
+                  <dt>Subtotal</dt>
+                  <dd>{money(subtotal)}</dd>
+                </div>
+                {discount > 0 && (
+                  <div className="flex items-center justify-between text-[#5a7300]">
+                    <dt>Discount ({PROMO_CODE})</dt>
+                    <dd>−{money(discount)}</dd>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <dt>Shipping</dt>
+                  <dd>{remaining > 0 ? "Calculated at checkout" : "Free"}</dd>
+                </div>
+              </dl>
+              <div className="mb-4 mt-3 flex items-center justify-between border-t border-[#1a1410]/15 pt-3">
                 <span className="font-display text-sm uppercase tracking-[0.14em]">
-                  Subtotal
+                  Total
                 </span>
                 <span className="font-display text-xl tracking-wide">
-                  {money(subtotal)}
+                  {money(total)}
                 </span>
               </div>
               <button
@@ -208,7 +315,7 @@ export function CartDrawer() {
                 onClick={() => setPlaced(true)}
                 className="btn-dark w-full"
               >
-                Checkout — {money(subtotal)}
+                Checkout — {money(total)}
               </button>
               <button
                 type="button"

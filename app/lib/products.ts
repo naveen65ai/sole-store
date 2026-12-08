@@ -10,6 +10,10 @@ export type Product = {
   pack: string;
   notes: string[];
   accent: string;
+  rating: number;
+  reviewCount: number;
+  caffeine: string;
+  sugar: string;
 };
 
 export const products: Product[] = [
@@ -24,6 +28,10 @@ export const products: Product[] = [
     pack: "12-Pack · 335ml",
     notes: ["Single Origin", "Zero Sugar", "200mg Caffeine"],
     accent: "#d9ff3f",
+    rating: 4.9,
+    reviewCount: 2418,
+    caffeine: "200mg",
+    sugar: "0g",
   },
   {
     id: "toasted-vanilla",
@@ -36,6 +44,10 @@ export const products: Product[] = [
     price: 45.99,
     notes: ["Dairy-Free", "Lightly Sweet", "Real Vanilla"],
     accent: "#f0c987",
+    rating: 4.8,
+    reviewCount: 1932,
+    caffeine: "200mg",
+    sugar: "<5g",
   },
   {
     id: "smooth-mocha",
@@ -48,6 +60,10 @@ export const products: Product[] = [
     pack: "12-Pack · 335ml",
     notes: ["Dark Cocoa", "Dairy-Free", "Zero Crash"],
     accent: "#b98a5e",
+    rating: 4.9,
+    reviewCount: 1504,
+    caffeine: "200mg",
+    sugar: "<5g",
   },
   {
     id: "variety-pack",
@@ -61,5 +77,9 @@ export const products: Product[] = [
     pack: "12-Pack · 3 Flavors",
     notes: ["Best Seller", "3 Flavors", "Save 13%"],
     accent: "#d9ff3f",
+    rating: 4.9,
+    reviewCount: 3120,
+    caffeine: "200mg",
+    sugar: "0–5g",
   },
 ];

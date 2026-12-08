@@ -10,9 +10,12 @@ import {
 } from "react";
 import { products, type Product } from "@/app/lib/products";
 
+export type Plan = "once" | "sub";
+
 export type CartLine = {
   product: Product;
   qty: number;
+  plan: Plan;
 };
 
 type CartContextValue = {
@@ -22,15 +25,21 @@ type CartContextValue = {
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  add: (productId: string) => void;
-  remove: (productId: string) => void;
-  setQty: (productId: string, qty: number) => void;
+  add: (productId: string, qty?: number, plan?: Plan) => void;
+  remove: (productId: string, plan?: Plan) => void;
+  setQty: (productId: string, qty: number, plan?: Plan) => void;
   clear: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
 
 const STORAGE_KEY = "volt-cart-v1";
+
+export function planPrice(product: Product, plan: Plan) {
+  return plan === "sub"
+    ? Math.round(product.price * 0.85 * 100) / 100
+    : product.price;
+}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -41,12 +50,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const saved = JSON.parse(raw) as { id: string; qty: number }[];
+        const saved = JSON.parse(raw) as {
+          id: string;
+          qty: number;
+          plan?: Plan;
+        }[];
         const restored: CartLine[] = [];
         for (const row of saved) {
           const product = products.find((p) => p.id === row.id);
           if (product && row.qty > 0) {
-            restored.push({ product, qty: Math.min(row.qty, 99) });
+            restored.push({
+              product,
+              qty: Math.min(row.qty, 99),
+              plan: row.plan === "sub" ? "sub" : "once",
+            });
           }
         }
         setLines(restored);
@@ -62,7 +79,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify(lines.map((l) => ({ id: l.product.id, qty: l.qty })))
+        JSON.stringify(
+          lines.map((l) => ({
+            id: l.product.id,
+            qty: l.qty,
+            plan: l.plan,
+          }))
+        )
       );
     } catch {
       // storage unavailable, cart still works in memory
@@ -72,34 +95,51 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);
 
-  const add = useCallback((productId: string) => {
-    const product = products.find((p) => p.id === productId);
-    if (!product) return;
-    setLines((prev) => {
-      const existing = prev.find((l) => l.product.id === productId);
-      if (existing) {
-        return prev.map((l) =>
-          l.product.id === productId ? { ...l, qty: Math.min(l.qty + 1, 99) } : l
+  const add = useCallback(
+    (productId: string, qty = 1, plan: Plan = "once") => {
+      const product = products.find((p) => p.id === productId);
+      if (!product) return;
+      const amount = Math.max(1, Math.min(qty, 99));
+      setLines((prev) => {
+        const existing = prev.find(
+          (l) => l.product.id === productId && l.plan === plan
         );
-      }
-      return [...prev, { product, qty: 1 }];
-    });
-    setIsOpen(true);
-  }, []);
+        if (existing) {
+          return prev.map((l) =>
+            l.product.id === productId && l.plan === plan
+              ? { ...l, qty: Math.min(l.qty + amount, 99) }
+              : l
+          );
+        }
+        return [...prev, { product, qty: amount, plan }];
+      });
+      setIsOpen(true);
+    },
+    []
+  );
 
-  const remove = useCallback((productId: string) => {
-    setLines((prev) => prev.filter((l) => l.product.id !== productId));
-  }, []);
-
-  const setQty = useCallback((productId: string, qty: number) => {
+  const remove = useCallback((productId: string, plan: Plan = "once") => {
     setLines((prev) =>
-      qty <= 0
-        ? prev.filter((l) => l.product.id !== productId)
-        : prev.map((l) =>
-            l.product.id === productId ? { ...l, qty: Math.min(qty, 99) } : l
-          )
+      prev.filter((l) => !(l.product.id === productId && l.plan === plan))
     );
   }, []);
+
+  const setQty = useCallback(
+    (productId: string, qty: number, plan: Plan = "once") => {
+      setLines((prev) =>
+        qty <= 0
+          ? prev.filter(
+              (l) => !(l.product.id === productId && l.plan === plan)
+            )
+          : prev.map((l) =>
+              l.product.id === productId && l.plan === plan
+                ? { ...l, qty: Math.min(qty, 99) }
+                : l
+            )
+      );
+    },
+    []
+  );
 
   const clear = useCallback(() => setLines([]), []);
 
@@ -108,7 +148,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [lines]
   );
   const subtotal = useMemo(
-    () => lines.reduce((sum, l) => sum + l.qty * l.product.price, 0),
+    () =>
+      lines.reduce(
+        (sum, l) => sum + l.qty * planPrice(l.product, l.plan),
+        0
+      ),
     [lines]
   );
 
@@ -125,7 +169,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setQty,
       clear,
     }),
-    [lines, count, subtotal, isOpen, openCart, closeCart, add, remove, setQty, clear]
+    [
+      lines,
+      count,
+      subtotal,
+      isOpen,
+      openCart,
+      closeCart,
+      add,
+      remove,
+      setQty,
+      clear,
+    ]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
